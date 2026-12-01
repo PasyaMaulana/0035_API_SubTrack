@@ -15,8 +15,8 @@ module.exports = {
 
     // 1. Akun (password di-hash dengan bcrypt, cost 10)
     await queryInterface.bulkInsert('users', [
-      { id: 1, name: 'Admin SubTrack', email: 'admin@subtrack.id', password_hash: await bcrypt.hash('Admin123', 10), role: 'ADMIN', ...ts },
-      { id: 2, name: 'Pasya Demo', email: 'user@subtrack.id', password_hash: await bcrypt.hash('User1234', 10), role: 'USER', ...ts },
+      { id: 1, name: 'Admin', email: 'admin@subtrack.id', password_hash: await bcrypt.hash('Admin123', 10), role: 'ADMIN', ...ts },
+      { id: 2, name: 'Pasya', email: 'user@subtrack.id', password_hash: await bcrypt.hash('User1234', 10), role: 'USER', ...ts },
     ]);
 
     // 2. Katalog layanan (dibuat oleh Admin, id 1)

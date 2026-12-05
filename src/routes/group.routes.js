@@ -1,5 +1,6 @@
 const express = require('express');
 const validate = require('../middlewares/validate');
+const validateId = require('../middlewares/validateId');
 const { authenticate } = require('../middlewares/auth');
 const { createGroupSchema, updateGroupSchema } = require('../validations/group.validation');
 const groupController = require('../controllers/group.controller');
@@ -10,12 +11,12 @@ const router = express.Router();
 router.use(authenticate); // setiap user hanya mengelola grup miliknya
 
 router.get('/', groupController.list);
-router.get('/:id', groupController.detail);
+router.get('/:id', validateId, groupController.detail);
 router.post('/', validate(createGroupSchema), groupController.create);
-router.put('/:id', validate(updateGroupSchema), groupController.update);
-router.delete('/:id', groupController.remove);
+router.put('/:id', validateId, validate(updateGroupSchema), groupController.update);
+router.delete('/:id', validateId, groupController.remove);
 
 // Anggota berada di bawah grup: /groups/:groupId/members
-router.use('/:groupId/members', memberRoutes);
+router.use('/:groupId/members', validateId, memberRoutes);
 
 module.exports = router;

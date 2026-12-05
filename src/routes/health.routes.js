@@ -1,5 +1,6 @@
 const express = require('express');
 const { sequelize } = require('../models');
+const { ok, fail } = require('../utils/response');
 
 const router = express.Router();
 
@@ -7,9 +8,10 @@ const router = express.Router();
 router.get('/', async (req, res) => {
   try {
     await sequelize.authenticate();
-    res.json({ success: true, message: 'Server dan database berjalan', data: { database: sequelize.getDatabaseName() } });
+    return ok(res, 'Server dan database berjalan', { database: sequelize.getDatabaseName() });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Database tidak terhubung: ' + err.message });
+    console.error('Health check gagal:', err.message); // detail hanya dicatat di server
+    return fail(res, 'Database tidak terhubung', 503);
   }
 });
 

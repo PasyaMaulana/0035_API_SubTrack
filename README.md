@@ -29,7 +29,7 @@ Project Akhir Pengembangan Aplikasi Mobile (PAM) 2026 (individu).
 src/
   config/        konfigurasi database
   controllers/   logika setiap endpoint
-  middlewares/   autentikasi, otorisasi role, validasi body dan ID, rate limit, error handler
+  middlewares/   autentikasi, otorisasi role, validasi body dan ID, error handler
   models/        model Sequelize dan relasi
   routes/        definisi endpoint
   utils/         format response, token JWT, tanggal
@@ -76,7 +76,7 @@ Untuk mengulang seed: `npx sequelize-cli db:seed:undo:all`, lalu `db:seed:all` l
 npm test
 ```
 
-Pengujian memakai test runner bawaan Node.js (`node:test`) dan mencakup 31 skenario: autentikasi, hak akses role, kelima fitur CRUDS, validasi input dan ID, rate limiting, health check, dan dashboard. Server dijalankan otomatis di port acak, dan data yang dibuat selama pengujian dihapus kembali setelah selesai.
+Pengujian memakai test runner bawaan Node.js (`node:test`) dan mencakup 28 skenario: autentikasi, hak akses role, kelima fitur pengelolaan data, validasi input dan ID, health check, dan dashboard. Server dijalankan otomatis di port acak, dan data yang dibuat selama pengujian dihapus kembali setelah selesai.
 
 ## 4. Akun Demo
 
@@ -117,11 +117,7 @@ Format response:
 { "success": false, "message": "...", "errors": [ { "field": "...", "message": "..." } ] }
 ```
 
-Catatan:
-
-- `/auth/login` dan `/auth/register` masing-masing dibatasi 10 request per IP setiap 15 menit. Jika terlampaui, server mengembalikan 429 dengan header `Retry-After` (detik).
-- ID di URL harus bilangan bulat positif. Jika tidak, server mengembalikan 400 dengan pesan `ID tidak valid`.
-- `/health` mengembalikan 503 jika database tidak terhubung. Detail error hanya dicatat di server.
+Catatan: ID di URL harus bilangan bulat positif. Jika tidak, server mengembalikan 400 dengan pesan `ID tidak valid`.
 
 ## 6. Status Endpoint
 
@@ -136,7 +132,7 @@ Catatan:
 | Anggota dan Iuran | ✅ Selesai |
 | Dashboard | ✅ Selesai |
 | Penyimpanan nama file bukti pembayaran (`proof_file_name`) | ✅ Selesai |
-| Pengujian otomatis (31 skenario) | ✅ Selesai |
+| Pengujian otomatis (28 skenario) | ✅ Selesai |
 
 > Foto bukti dan ekspor laporan CSV disimpan di penyimpanan lokal perangkat Android, sehingga dikerjakan di repository Mobile.
 
@@ -167,7 +163,7 @@ Berikut linimasa pengembangan yang disusun dari riwayat git commit:
 
 ### 📅 Minggu 4 (3 Desember - 9 Desember 2026)
 
-- **Keamanan Health Check** (`b669a9c`): detail error database tidak lagi dikirim ke client, hanya dicatat di server. Status saat database tidak terhubung menjadi 503.
-- **Rate Limiting Autentikasi** (`48ecef2`): login dan register masing-masing dibatasi 10 request per IP setiap 15 menit, dengan respons 429 dan header `Retry-After`.
+- **Keamanan Health Check** (`b669a9c`, `38581d2`): detail error database tidak lagi dikirim ke client, hanya dicatat di server. Status saat database tidak terhubung tetap 500.
 - **Validasi Parameter ID** (`415ba24`): ID di URL wajib bilangan bulat positif, selain itu dikembalikan 400.
-- **Pengujian Otomatis** (`eeee821`): 3 skenario baru untuk health check, rate limiting, dan validasi ID, sehingga totalnya 31 skenario.
+- **Penyesuaian dengan SRS** (`48ecef2`, `38581d2`): rate limiting login dan register sempat ditambahkan, lalu dihapus kembali karena tidak tercantum di SRS.
+- **Pengujian Otomatis** (`eeee821`, `f6844d4`): total 28 skenario sesuai SRS, termasuk validasi ID dan kondisi database tidak terhubung pada health check.

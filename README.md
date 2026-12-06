@@ -144,11 +144,11 @@ Catatan:
 
 Berikut linimasa pengembangan yang disusun dari riwayat git commit:
 
-### 📅 Minggu 1 (12 - 18 November 2026)
+### 📅 Minggu 1 (12 November - 18 November 2026)
 
 - **Inisialisasi Repository** (`e89a013`): struktur folder awal dan `.gitignore`. Dikerjakan pada 22 November 2026 (commit minggu 1 terlambat dengan izin dosen).
 
-### 📅 Minggu 2 (19 - 25 November 2026)
+### 📅 Minggu 2 (19 November - 25 November 2026)
 
 - **Perancangan Skema Database** (`77b5880`, `e868531`): skema 6 tabel `subtrack_db` beserta seed awal akun demo dan katalog layanan.
 - **Setup Express dan Sequelize** (`8c5fc34`, `dba079b`): konfigurasi dotenv, nodemon, koneksi database, dan endpoint health check.
@@ -165,7 +165,7 @@ Berikut linimasa pengembangan yang disusun dari riwayat git commit:
 - **Dashboard** (`4968f7f`): ringkasan pengeluaran, tagihan terdekat, dan iuran untuk User, serta statistik sistem dan layanan terpopuler untuk Admin.
 - **Pengujian Otomatis** (`293366e`): 27 skenario pengujian endpoint dengan `node:test`, mencakup autentikasi, hak akses role, CRUDS, validasi, dan dashboard.
 
-### 📅 Minggu 4 (3 - 9 Desember 2026)
+### 📅 Minggu 4 (3 Desember - 9 Desember 2026)
 
 - **Keamanan Health Check** (`b669a9c`): detail error database tidak lagi dikirim ke client, hanya dicatat di server. Status saat database tidak terhubung menjadi 503.
 - **Rate Limiting Autentikasi** (`48ecef2`): login dan register masing-masing dibatasi 10 request per IP setiap 15 menit, dengan respons 429 dan header `Retry-After`.

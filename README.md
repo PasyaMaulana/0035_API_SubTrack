@@ -165,9 +165,9 @@ Berikut linimasa pengembangan yang disusun dari riwayat git commit:
 - **Dashboard** (`4968f7f`): ringkasan pengeluaran, tagihan terdekat, dan iuran untuk User, serta statistik sistem dan layanan terpopuler untuk Admin.
 - **Pengujian Otomatis** (`293366e`): 27 skenario pengujian endpoint dengan `node:test`, mencakup autentikasi, hak akses role, CRUDS, validasi, dan dashboard.
 
-### 📅 Minggu 4
+### 📅 Minggu 4 (3 - 9 Desember 2026)
 
-- **Keamanan Health Check**: detail error database tidak lagi dikirim ke client, hanya dicatat di server. Status saat database tidak terhubung menjadi 503.
-- **Rate Limiting Autentikasi**: login dan register masing-masing dibatasi 10 request per IP setiap 15 menit, dengan respons 429 dan header `Retry-After`.
-- **Validasi Parameter ID**: ID di URL wajib bilangan bulat positif, selain itu dikembalikan 400.
-- **Pengujian Otomatis**: 3 skenario baru untuk health check, rate limiting, dan validasi ID, sehingga totalnya 31 skenario.
+- **Keamanan Health Check** (`b669a9c`): detail error database tidak lagi dikirim ke client, hanya dicatat di server. Status saat database tidak terhubung menjadi 503.
+- **Rate Limiting Autentikasi** (`48ecef2`): login dan register masing-masing dibatasi 10 request per IP setiap 15 menit, dengan respons 429 dan header `Retry-After`.
+- **Validasi Parameter ID** (`415ba24`): ID di URL wajib bilangan bulat positif, selain itu dikembalikan 400.
+- **Pengujian Otomatis** (`eeee821`): 3 skenario baru untuk health check, rate limiting, dan validasi ID, sehingga totalnya 31 skenario.

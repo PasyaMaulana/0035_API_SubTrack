@@ -29,7 +29,7 @@ Project Akhir Pengembangan Aplikasi Mobile (PAM) 2026 (individu).
 src/
   config/        konfigurasi database
   controllers/   logika setiap endpoint
-  middlewares/   autentikasi, otorisasi role, validasi, error handler
+  middlewares/   autentikasi, otorisasi role, validasi body dan ID, rate limit, error handler
   models/        model Sequelize dan relasi
   routes/        definisi endpoint
   utils/         format response, token JWT, tanggal
@@ -76,7 +76,7 @@ Untuk mengulang seed: `npx sequelize-cli db:seed:undo:all`, lalu `db:seed:all` l
 npm test
 ```
 
-Pengujian memakai test runner bawaan Node.js (`node:test`) dan mencakup 27 skenario: autentikasi, hak akses role, kelima fitur CRUDS, validasi input, dan dashboard. Server dijalankan otomatis di port acak, dan data yang dibuat selama pengujian dihapus kembali setelah selesai.
+Pengujian memakai test runner bawaan Node.js (`node:test`) dan mencakup 31 skenario: autentikasi, hak akses role, kelima fitur CRUDS, validasi input dan ID, rate limiting, health check, dan dashboard. Server dijalankan otomatis di port acak, dan data yang dibuat selama pengujian dihapus kembali setelah selesai.
 
 ## 4. Akun Demo
 
@@ -117,6 +117,12 @@ Format response:
 { "success": false, "message": "...", "errors": [ { "field": "...", "message": "..." } ] }
 ```
 
+Catatan:
+
+- `/auth/login` dan `/auth/register` masing-masing dibatasi 10 request per IP setiap 15 menit. Jika terlampaui, server mengembalikan 429 dengan header `Retry-After` (detik).
+- ID di URL harus bilangan bulat positif. Jika tidak, server mengembalikan 400 dengan pesan `ID tidak valid`.
+- `/health` mengembalikan 503 jika database tidak terhubung. Detail error hanya dicatat di server.
+
 ## 6. Status Endpoint
 
 | Modul | Status |
@@ -130,7 +136,7 @@ Format response:
 | Anggota dan Iuran | ✅ Selesai |
 | Dashboard | ✅ Selesai |
 | Penyimpanan nama file bukti pembayaran (`proof_file_name`) | ✅ Selesai |
-| Pengujian otomatis (27 skenario) | ✅ Selesai |
+| Pengujian otomatis (31 skenario) | ✅ Selesai |
 
 > Foto bukti dan ekspor laporan CSV disimpan di penyimpanan lokal perangkat Android, sehingga dikerjakan di repository Mobile.
 
@@ -138,7 +144,7 @@ Format response:
 
 Berikut linimasa pengembangan yang disusun dari riwayat git commit:
 
-### 📅 Minggu 1 (12 November 2026)
+### 📅 Minggu 1 (12 - 18 November 2026)
 
 - **Inisialisasi Repository** (`e89a013`): struktur folder awal dan `.gitignore`. Dikerjakan pada 22 November 2026 (commit minggu 1 terlambat dengan izin dosen).
 
@@ -158,3 +164,10 @@ Berikut linimasa pengembangan yang disusun dari riwayat git commit:
 - **Grup Patungan dan Anggota** (`4c8602d`, `2282f81`): CRUDS grup patungan dengan ringkasan iuran, serta CRUDS anggota dengan status lunas dan pembagian iuran otomatis.
 - **Dashboard** (`4968f7f`): ringkasan pengeluaran, tagihan terdekat, dan iuran untuk User, serta statistik sistem dan layanan terpopuler untuk Admin.
 - **Pengujian Otomatis** (`293366e`): 27 skenario pengujian endpoint dengan `node:test`, mencakup autentikasi, hak akses role, CRUDS, validasi, dan dashboard.
+
+### 📅 Minggu 4
+
+- **Keamanan Health Check**: detail error database tidak lagi dikirim ke client, hanya dicatat di server. Status saat database tidak terhubung menjadi 503.
+- **Rate Limiting Autentikasi**: login dan register masing-masing dibatasi 10 request per IP setiap 15 menit, dengan respons 429 dan header `Retry-After`.
+- **Validasi Parameter ID**: ID di URL wajib bilangan bulat positif, selain itu dikembalikan 400.
+- **Pengujian Otomatis**: 3 skenario baru untuk health check, rate limiting, dan validasi ID, sehingga totalnya 31 skenario.

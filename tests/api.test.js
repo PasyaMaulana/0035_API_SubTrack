@@ -25,7 +25,7 @@ async function api(method, path, { token, body } = {}) {
     headers,
     body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json() };
+  return { status: res.status, headers: res.headers, body: await res.json() };
 }
 
 before(async () => {
@@ -45,6 +45,17 @@ test('health check terhubung ke database', async () => {
   const r = await api('GET', '/health');
   assert.equal(r.status, 200);
   assert.equal(r.body.success, true);
+});
+
+test('health check tidak membocorkan detail error database', async (t) => {
+  const detail = 'connect ECONNREFUSED 10.0.0.5:3306';
+  t.mock.method(sequelize, 'authenticate', async () => { throw new Error(detail); });
+  const log = t.mock.method(console, 'error', () => {});
+
+  const r = await api('GET', '/health');
+  assert.equal(r.status, 503);
+  assert.deepEqual(r.body, { success: false, message: 'Database tidak terhubung' });
+  assert.ok(log.mock.calls.some((call) => call.arguments.join(' ').includes(detail))); // tetap tercatat di server
 });
 
 test('endpoint yang tidak ada mengembalikan 404', async () => {
@@ -117,6 +128,32 @@ test('refresh token dirotasi dan token lama tidak bisa dipakai ulang', async () 
   // Pemakaian ulang mencabut sesi, jadi login lagi untuk pengujian berikutnya
   const login = await api('POST', '/auth/login', { body: { email: testEmail, password: 'Rahasia123' } });
   tokens.user = login.body.data.accessToken;
+});
+
+// ---------------------------------------------------------------- Validasi ID
+test('id yang tidak valid mengembalikan 400', async () => {
+  const paths = [
+    '/services/abc', '/services/1abc', '/services/0', '/services/-1', '/services/1.5',
+    '/subscriptions/abc', '/subscriptions/abc/payments', '/subscriptions/1/payments/abc',
+    '/groups/abc', '/groups/abc/members', '/groups/1/members/abc',
+  ];
+  for (const path of paths) {
+    const r = await api('GET', path, { token: tokens.user });
+    assert.equal(r.status, 400, path);
+    assert.deepEqual(r.body, { success: false, message: 'ID tidak valid' }, path);
+  }
+
+  for (const path of ['/services/abc', '/subscriptions/abc', '/subscriptions/1/payments/abc', '/groups/abc', '/groups/1/members/abc']) {
+    for (const method of ['PUT', 'DELETE']) {
+      const r = await api(method, path, { token: tokens.admin, body: {} });
+      assert.equal(r.status, 400, `${method} ${path}`);
+      assert.equal(r.body.message, 'ID tidak valid', `${method} ${path}`);
+    }
+  }
+
+  // Pemeriksaan login dan role tetap didahulukan
+  assert.equal((await api('GET', '/services/abc')).status, 401);
+  assert.equal((await api('DELETE', '/services/abc', { token: tokens.user })).status, 403);
 });
 
 // ---------------------------------------------------------------- Katalog Layanan
@@ -322,4 +359,22 @@ test('logout mencabut refresh token', async () => {
   assert.equal(r.status, 200);
   const user = await User.findOne({ where: { email: testEmail } });
   assert.equal(user.refresh_token_hash, null);
+});
+
+// ---------------------------------------------------------------- Rate Limiting
+// Harus paling akhir: setelah test ini, login dari IP yang sama ditolak sampai jendela waktunya habis
+test('login yang melebihi batas mendapat 429', async () => {
+  let r;
+  for (let i = 0; i < 11; i += 1) {
+    r = await api('POST', '/auth/login', { body: {} });
+    if (r.status === 429) break;
+    assert.equal(r.status, 400);
+  }
+  assert.equal(r.status, 429);
+  assert.deepEqual(r.body, { success: false, message: 'Terlalu banyak percobaan, coba lagi dalam beberapa menit' });
+  const retryAfter = Number(r.headers.get('retry-after'));
+  assert.ok(retryAfter > 0 && retryAfter <= 15 * 60);
+
+  // Hitungan register terpisah dari login
+  assert.equal((await api('POST', '/auth/register', { body: {} })).status, 400);
 });

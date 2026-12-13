@@ -1,20 +1,29 @@
+const { Op } = require('sequelize');
 const { Subscription, Payment } = require('../models');
 const { ok, fail } = require('../utils/response');
+const { addCycle } = require('../utils/date');
 
 // Langganan induk harus milik user yang login
 const findOwnedSubscription = (req) =>
   Subscription.findOne({ where: { id: req.params.subscriptionId, user_id: req.user.id } });
 
-// GET /api/v1/subscriptions/:subscriptionId/payments
+// GET /api/v1/subscriptions/:subscriptionId/payments?q=wallet&month=2026-12
+// q mencari di metode dan catatan, month menyaring bulan pembayaran
 async function list(req, res) {
   const subscription = await findOwnedSubscription(req);
   if (!subscription) return fail(res, 'Langganan tidak ditemukan', 404);
 
-  const payments = await Payment.findAll({
-    where: { subscription_id: subscription.id },
-    order: [['paid_at', 'DESC'], ['id', 'DESC']],
-  });
-  const total = payments.reduce((sum, p) => sum + p.amount, 0);
+  const { q, month } = req.query;
+  const where = { subscription_id: subscription.id };
+  if (q) where[Op.or] = [{ method: { [Op.like]: `%${q}%` } }, { note: { [Op.like]: `%${q}%` } }];
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    const start = `${month}-01`;
+    where.paid_at = { [Op.gte]: start, [Op.lt]: addCycle(start, 'BULANAN') };
+  }
+
+  const payments = await Payment.findAll({ where, order: [['paid_at', 'DESC'], ['id', 'DESC']] });
+  // Total selalu dari seluruh pembayaran langganan, tidak terpengaruh pencarian
+  const total = Number(await Payment.sum('amount', { where: { subscription_id: subscription.id } })) || 0;
 
   return ok(res, 'Riwayat pembayaran berhasil diambil', { total, payments });
 }

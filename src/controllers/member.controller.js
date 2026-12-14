@@ -1,6 +1,8 @@
+const { Op } = require('sequelize');
 const { SharedGroup, GroupMember } = require('../models');
 const { ok, fail } = require('../utils/response');
 const { today } = require('../utils/date');
+const { DUES_STATUSES } = require('../validations/member.validation');
 
 // Grup induk harus milik user yang login
 const findOwnedGroup = (req) => SharedGroup.findOne({ where: { id: req.params.groupId, owner_id: req.user.id } });
@@ -15,12 +17,17 @@ function syncPaidAt(data, current = {}) {
   return data;
 }
 
-// GET /api/v1/groups/:groupId/members
+// GET /api/v1/groups/:groupId/members?q=rafi&status=LUNAS
 async function list(req, res) {
   const group = await findOwnedGroup(req);
   if (!group) return fail(res, 'Grup tidak ditemukan', 404);
 
-  const members = await GroupMember.findAll({ where: { group_id: group.id }, order: [['member_name', 'ASC']] });
+  const { q, status } = req.query;
+  const where = { group_id: group.id };
+  if (q) where.member_name = { [Op.like]: `%${q}%` };
+  if (status && DUES_STATUSES.includes(status)) where.dues_status = status;
+
+  const members = await GroupMember.findAll({ where, order: [['member_name', 'ASC']] });
   return ok(res, 'Daftar anggota berhasil diambil', members);
 }
 

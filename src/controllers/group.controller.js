@@ -1,3 +1,4 @@
+const { Op } = require('sequelize');
 const { SharedGroup, GroupMember, DigitalService, Subscription } = require('../models');
 const { ok, fail } = require('../utils/response');
 
@@ -38,10 +39,14 @@ async function checkRelations(body, userId) {
   return null;
 }
 
-// GET /api/v1/groups
+// GET /api/v1/groups?q=netflix -> cari nama grup atau nama layanan
 async function list(req, res) {
+  const { q } = req.query;
+  const where = { owner_id: req.user.id };
+  if (q) where[Op.or] = [{ name: { [Op.like]: `%${q}%` } }, { '$service.name$': { [Op.like]: `%${q}%` } }];
+
   const groups = await SharedGroup.findAll({
-    where: { owner_id: req.user.id },
+    where,
     include: includes,
     order: [['name', 'ASC']],
   });
@@ -89,4 +94,13 @@ async function remove(req, res) {
   return ok(res, 'Grup berhasil dihapus');
 }
 
-module.exports = { list, detail, create, update, remove, findOwned };
+// POST /api/v1/groups/:id/new-period -> mulai periode iuran baru, semua anggota kembali BELUM_LUNAS
+async function newPeriod(req, res) {
+  const group = await findOwned(req.params.id, req.user.id);
+  if (!group) return fail(res, 'Grup tidak ditemukan', 404);
+
+  await GroupMember.update({ dues_status: 'BELUM_LUNAS', paid_at: null }, { where: { group_id: group.id } });
+  return ok(res, 'Periode baru berhasil dimulai', withSummary(await findOwned(group.id, req.user.id)));
+}
+
+module.exports = { list, detail, create, update, remove, newPeriod, findOwned };

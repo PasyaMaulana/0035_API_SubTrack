@@ -15,6 +15,7 @@ router.get('/:id', validateId, groupController.detail);
 router.post('/', validate(createGroupSchema), groupController.create);
 router.put('/:id', validateId, validate(updateGroupSchema), groupController.update);
 router.delete('/:id', validateId, groupController.remove);
+router.post('/:id/new-period', validateId, groupController.newPeriod);
 
 // Anggota berada di bawah grup: /groups/:groupId/members
 router.use('/:groupId/members', validateId, memberRoutes);

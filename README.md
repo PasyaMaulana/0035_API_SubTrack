@@ -76,7 +76,7 @@ Untuk mengulang seed: `npx sequelize-cli db:seed:undo:all`, lalu `db:seed:all` l
 npm test
 ```
 
-Pengujian memakai test runner bawaan Node.js (`node:test`) dan mencakup 28 skenario: autentikasi, hak akses role, kelima fitur pengelolaan data, validasi input dan ID, health check, dan dashboard. Server dijalankan otomatis di port acak, dan data yang dibuat selama pengujian dihapus kembali setelah selesai.
+Pengujian memakai test runner bawaan Node.js (`node:test`) dan mencakup 32 skenario: autentikasi, hak akses role, kelima fitur pengelolaan data beserta pencariannya, periode iuran baru, validasi input dan ID, health check, dan dashboard. Server dijalankan otomatis di port acak, dan data yang dibuat selama pengujian dihapus kembali setelah selesai.
 
 ## 4. Akun Demo
 
@@ -102,11 +102,12 @@ Prefix: `/api/v1`. Endpoint selain register, login, refresh, dan health wajib me
 | POST, PUT, DELETE | `/services`, `/services/:id` | Kelola katalog layanan | Admin |
 | GET, POST | `/subscriptions` | Daftar dan tambah langganan (`?status=`, `?q=`) | Login |
 | GET, PUT, DELETE | `/subscriptions/:id` | Detail, ubah, hapus langganan | Pemilik |
-| GET, POST | `/subscriptions/:id/payments` | Riwayat dan catat pembayaran | Pemilik |
+| GET, POST | `/subscriptions/:id/payments` | Riwayat dan catat pembayaran (`?q=`, `?month=YYYY-MM`) | Pemilik |
 | GET, PUT, DELETE | `/subscriptions/:id/payments/:paymentId` | Detail, ubah, hapus pembayaran | Pemilik |
-| GET, POST | `/groups` | Daftar dan buat grup patungan | Login |
+| GET, POST | `/groups` | Daftar dan buat grup patungan (`?q=`) | Login |
 | GET, PUT, DELETE | `/groups/:id` | Detail, ubah, hapus grup | Pemilik |
-| GET, POST | `/groups/:id/members` | Daftar dan tambah anggota | Pemilik |
+| POST | `/groups/:id/new-period` | Mulai periode iuran baru, semua anggota kembali belum lunas | Pemilik |
+| GET, POST | `/groups/:id/members` | Daftar dan tambah anggota (`?q=`, `?status=`) | Pemilik |
 | GET, PUT, DELETE | `/groups/:id/members/:memberId` | Detail, ubah (termasuk status iuran), hapus anggota | Pemilik |
 | GET | `/dashboard` | Ringkasan sesuai role (`?days=`) | Login |
 
@@ -132,7 +133,7 @@ Catatan: ID di URL harus bilangan bulat positif. Jika tidak, server mengembalika
 | Anggota dan Iuran | ✅ Selesai |
 | Dashboard | ✅ Selesai |
 | Penyimpanan nama file bukti pembayaran (`proof_file_name`) | ✅ Selesai |
-| Pengujian otomatis (28 skenario) | ✅ Selesai |
+| Pengujian otomatis (32 skenario) | ✅ Selesai |
 
 > Foto bukti dan ekspor laporan CSV disimpan di penyimpanan lokal perangkat Android, sehingga dikerjakan di repository Mobile.
 
@@ -167,3 +168,10 @@ Berikut linimasa pengembangan yang disusun dari riwayat git commit:
 - **Validasi Parameter ID** (`415ba24`): ID di URL wajib bilangan bulat positif, selain itu dikembalikan 400.
 - **Penyesuaian dengan SRS** (`48ecef2`, `38581d2`): rate limiting login dan register sempat ditambahkan, lalu dihapus kembali karena tidak tercantum di SRS.
 - **Pengujian Otomatis** (`eeee821`, `f6844d4`): total 28 skenario sesuai SRS, termasuk validasi ID dan kondisi database tidak terhubung pada health check.
+
+### 📅 Minggu 5 (10 Desember - 16 Desember 2026)
+
+- **Pencarian Pembayaran** (`99a8724`): cari berdasarkan metode atau catatan dan filter bulan. Total tetap dihitung dari seluruh pembayaran langganan.
+- **Pencarian Anggota** (`647a421`): cari nama anggota dan filter status iuran.
+- **Pencarian Grup dan Periode Baru** (`83f6449`): cari nama grup atau layanan, serta endpoint untuk memulai periode iuran baru.
+- **Pengujian Otomatis** (`dd07bb6`): total 32 skenario, termasuk pencarian dan periode iuran baru.

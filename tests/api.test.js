@@ -280,6 +280,33 @@ test('pembayaran: nominal 0 ditolak', async () => {
   assert.equal(r.status, 400);
 });
 
+test('pembayaran: cari metode atau catatan dan filter bulan', async () => {
+  const url = `/subscriptions/${ids.subscription}/payments`;
+  const data = [
+    { amount: 10000, paid_at: '2026-01-31', method: 'E-wallet', note: 'Januari' },
+    { amount: 20000, paid_at: '2026-02-01', method: 'Transfer', note: 'Pakai promo' },
+    { amount: 30000, paid_at: '2026-02-28', method: 'E-wallet' },
+  ];
+  const created = [];
+  for (const body of data) created.push((await api('POST', url, { token: tokens.user, body })).body.data.id);
+
+  const amounts = async (query) => {
+    const r = await api('GET', url + query, { token: tokens.user });
+    assert.equal(r.status, 200, query);
+    assert.equal(r.body.data.total, 60000, query); // total tidak ikut tersaring
+    return r.body.data.payments.map((p) => p.amount);
+  };
+  assert.deepEqual(await amounts('?q=wallet'), [30000, 10000]);
+  assert.deepEqual(await amounts('?q=promo'), [20000]);
+  assert.deepEqual(await amounts('?month=2026-02'), [30000, 20000]);
+  assert.deepEqual(await amounts('?q=wallet&month=2026-01'), [10000]);
+  assert.deepEqual(await amounts('?q=tidakada'), []);
+  assert.deepEqual(await amounts('?month=2026-13'), [30000, 20000, 10000]); // bulan tidak valid diabaikan
+
+  assert.equal((await api('GET', `${url}?q=wallet`, { token: tokens.admin })).status, 404);
+  for (const id of created) assert.equal((await api('DELETE', `${url}/${id}`, { token: tokens.user })).status, 200);
+});
+
 // ---------------------------------------------------------------- Grup dan Anggota
 test('grup: buat grup dengan ringkasan iuran', async () => {
   const r = await api('POST', '/groups', {
@@ -323,6 +350,27 @@ test('anggota: iuran otomatis, status lunas, dan batas anggota', async () => {
   assert.equal(detail.body.data.summary.paid_count, 1);
 });
 
+test('grup: cari nama grup atau nama layanan', async () => {
+  const names = async (q, token = tokens.user) =>
+    (await api('GET', `/groups?q=${q}`, { token })).body.data.map((g) => g.name);
+  assert.deepEqual(await names('uji'), ['Grup Uji']);
+  assert.deepEqual(await names('netflix'), ['Grup Uji']); // nama layanan, grup milik user demo tidak ikut
+  assert.deepEqual(await names('tidakada'), []);
+  assert.deepEqual(await names('uji', tokens.admin), []);
+
+  const [group] = (await api('GET', '/groups?q=uji', { token: tokens.user })).body.data;
+  assert.equal(group.summary.member_count, 2); // ringkasan tetap lengkap
+});
+
+test('anggota: cari nama dan filter status iuran', async () => {
+  const names = async (query) =>
+    (await api('GET', `/groups/${ids.group}/members${query}`, { token: tokens.user })).body.data.map((m) => m.member_name);
+  assert.deepEqual(await names('?q=satu'), ['Anggota Satu']);
+  assert.deepEqual(await names('?status=LUNAS'), ['Anggota Satu']);
+  assert.deepEqual(await names('?status=BELUM_LUNAS'), ['Anggota Dua']);
+  assert.deepEqual(await names('?q=satu&status=BELUM_LUNAS'), []);
+});
+
 test('grup: tidak bisa diakses akun lain', async () => {
   assert.equal((await api('GET', `/groups/${ids.group}`, { token: tokens.admin })).status, 404);
   assert.equal((await api('GET', `/groups/${ids.group}/members`, { token: tokens.admin })).status, 404);
@@ -340,6 +388,21 @@ test('dashboard: isi menyesuaikan role', async () => {
   const a = await api('GET', '/dashboard', { token: tokens.admin });
   assert.equal(a.body.data.role, 'ADMIN');
   assert.ok(a.body.data.totals.services >= 10);
+});
+
+test('grup: mulai periode baru mengosongkan status iuran', async () => {
+  const url = `/groups/${ids.group}/new-period`;
+  assert.equal((await api('POST', url, { token: tokens.admin })).status, 404); // bukan pemilik
+  assert.equal((await api('GET', `/groups/${ids.group}`, { token: tokens.user })).body.data.summary.paid_count, 1);
+
+  const r = await api('POST', url, { token: tokens.user });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.summary.paid_count, 0);
+  assert.equal(r.body.data.summary.collected, 0);
+
+  const members = (await api('GET', `/groups/${ids.group}/members`, { token: tokens.user })).body.data;
+  assert.equal(members.length, 2);
+  assert.ok(members.every((m) => m.dues_status === 'BELUM_LUNAS' && m.paid_at === null));
 });
 
 // ---------------------------------------------------------------- Hapus dan Logout
